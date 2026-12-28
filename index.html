@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Centr Kettlebell Workout Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#121215',
+              850: '#18181c',
+              800: '#222228',
+              700: '#2f2f37',
+            },
+            accent: {
+              400: '#a3e635',
+              500: '#84cc16',
+              600: '#65a30d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overscroll-behavior-y: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .tap-target {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #121215;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #2f2f37;
+      border-radius: 999px;
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.35); }
+      70% { box-shadow: 0 0 0 10px rgba(163, 230, 53, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0); }
+    }
+    .timer-active {
+      animation: pulse-ring 1.6s infinite;
+    }
+    input[type="text"]:focus, input[type="number"]:focus {
+      outline: none;
+      border-color: #84cc16;
+      box-shadow: 0 0 0 2px rgba(132, 204, 22, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface-950 text-zinc-100 min-h-screen pb-40 custom-scroll">
+
+  <!-- Sticky Top App Header -->
+  <header class="sticky top-0 z-30 bg-surface-950/90 backdrop-blur-md border-b border-zinc-800/80">
+    <div class="max-w-2xl mx-auto px-4 pt-3 pb-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-accent-500/15 border border-accent-500/30 flex items-center justify-center shrink-0">
+            <i data-lucide="dumbbell" class="w-5 h-5 text-accent-400"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">Centr Kettlebell Tracker</h1>
+            <p class="text-[11px] text-zinc-400 truncate">Power Series Soft Bells &middot; 10 / 15 / 20 lb</p>
+          </div>
+        </div>
+
+        <!-- Session Stopwatch -->
+        <div class="flex items-center gap-1.5 bg-surface-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 shrink-0">
+          <span id="stopwatch-display" class="text-sm sm:text-base font-mono font-bold tabular-nums text-white tracking-tight w-[54px] text-center">00:00</span>
+          <button id="stopwatch-toggle-btn" type="button" aria-label="Start or pause session stopwatch"
+            class="w-8 h-8 rounded-lg bg-accent-500/20 hover:bg-accent-500/30 text-accent-400 flex items-center justify-center transition-colors">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+          </button>
+          <button id="stopwatch-reset-btn" type="button" aria-label="Reset session stopwatch"
+            class="w-8 h-8 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-zinc-200 flex items-center justify-center transition-colors">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tabs + Session Progress -->
+      <div class="mt-3 flex items-center gap-3">
+        <div class="grid grid-cols-2 bg-surface-900 p-1 rounded-xl border border-zinc-800/80 flex-1 max-w-[230px]">
+          <button id="tab-workout" type="button"
+            class="py-1.5 px-3 rounded-lg text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm">
+            Workout
+          </button>
+          <button id="tab-history" type="button"
+            class="py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200 flex items-center justify-center gap-1.5">
+            History
+            <span id="history-badge" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-accent-500/20 text-accent-400 font-bold tabular-nums">0</span>
+          </button>
+        </div>
+
+        <div id="header-progress-wrap" class="flex-1 min-w-0">
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span class="text-zinc-400 font-medium">Progress</span>
+            <span id="progress-label" class="font-semibold text-accent-400 tabular-nums">0 / 23 sets (0%)</span>
+          </div>
+          <div class="h-2 bg-surface-900 rounded-full overflow-hidden border border-zinc-800/80">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-accent-600 to-accent-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- WORKOUT VIEW -->
+    <section id="view-workout" class="space-y-4">
+
+      <!-- Non-intrusive Pixel Watch / Fitbit / Health Connect tip -->
+      <div class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl bg-surface-900/90 border border-zinc-800/80 text-xs text-zinc-400">
+        <i data-lucide="watch" class="w-4 h-4 text-sky-400 shrink-0 mt-0.5"></i>
+        <p class="leading-relaxed">
+          <span class="text-zinc-200 font-medium">Tip:</span> Start a <span class="text-zinc-200">Strength training</span> workout on your Pixel Watch / Fitbit app alongside this tracker to capture heart rate and calories in Health Connect.
+        </p>
+      </div>
+
+      <!-- Warm-up Card -->
+      <div id="warmup-card" class="rounded-2xl bg-surface-900 border border-zinc-800/80 overflow-hidden">
+        <div class="px-4 py-3 border-b border-zinc-800/70 flex items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-400 border border-amber-500/25">Warm-up</span>
+              <h2 class="text-sm font-bold text-white">Prep &amp; Mobility</h2>
+            </div>
+            <p class="text-xs text-zinc-400 mt-0.5">2–3 min &middot; Get joints moving before lifting</p>
+          </div>
+          <span id="warmup-status" class="text-xs font-semibold text-zinc-500 tabular-nums">0 / 3</span>
+        </div>
+        <div id="warmup-list" class="divide-y divide-zinc-800/60"></div>
+      </div>
+
+      <!-- Circuits Container -->
+      <div id="circuits-container" class="space-y-4"></div>
+
+      <!-- Finish / Reset Session Controls -->
+      <div class="pt-2 pb-4 flex flex-col sm:flex-row gap-3">
+        <button id="finish-workout-btn" type="button"
+          class="flex-1 tap-target py-3.5 px-5 rounded-2xl bg-accent-500 hover:bg-accent-400 active:scale-[0.99] text-zinc-950 font-bold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg shadow-accent-500/15 transition-all">
+          <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          Finish Workout &amp; Save
+        </button>
+        <button id="reset-session-btn" type="button"
+          class="tap-target py-3.5 px-4 rounded-2xl bg-surface-900 hover:bg-surface-800 border border-zinc-800 text-zinc-300 font-semibold text-sm flex items-center justify-center gap-2 transition-colors">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          Reset Checks
+        </button>
+      </div>
+    </section>
+
+    <!-- HISTORY VIEW -->
+    <section id="view-history" class="hidden space-y-4">
+      <!-- Stats Row -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-3.5 text-center">
+          <p class="text-[11px] text-zinc-400 font-medium">This Week</p>
+          <p id="stat-weekly" class="text-2xl font-extrabold text-accent-400 tabular-nums mt-0.5">0</p>
+        </div>
+        <div class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-3.5 text-center">
+          <p class="text-[11px] text-zinc-400 font-medium">Total Workouts</p>
+          <p id="stat-total" class="text-2xl font-extrabold text-white tabular-nums mt-0.5">0</p>
+        </div>
+        <div class="rounded-2xl bg-surface-900 border border-zinc-800/80 p-3.5 text-center">
+          <p class="text-[11px] text-zinc-400 font-medium">Total Sets</p>
+          <p id="stat-sets" class="text-2xl font-extrabold text-white tabular-nums mt-0.5">0</p>
+        </div>
+      </div>
+
+      <!-- Export Toolbar -->
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-white">Logged Sessions</h2>
+        <button id="export-csv-btn" type="button"
+          class="tap-target px-3.5 py-2 rounded-xl bg-surface-900 hover:bg-surface-800 border border-zinc-700 text-zinc-200 text-xs font-semibold flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <i data-lucide="download" class="w-4 h-4 text-accent-400"></i>
+          Export CSV
+        </button>
+      </div>
+
+      <!-- History List -->
+      <div id="history-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- Sticky Bottom Rest & Carry Timer Bar -->
+  <div class="fixed bottom-0 inset-x-0 z-40 bg-surface-900/95 backdrop-blur-lg border-t border-zinc-800 shadow-[0_-8px_30px_rgba(0,0,0,0.45)]">
+    <div class="max-w-2xl mx-auto px-4 py-3">
+      <!-- Progress rail -->
+      <div class="h-1 bg-zinc-800 rounded-full overflow-hidden mb-2.5">
+        <div id="timer-progress-bar" class="h-full bg-accent-400 transition-all duration-200" style="width: 100%"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <!-- Timer Display + Label -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="timer-badge" class="w-12 h-12 rounded-2xl bg-surface-800 border border-zinc-700 flex flex-col items-center justify-center shrink-0 transition-all">
+            <span id="timer-display" class="text-base font-mono font-extrabold tabular-nums text-white leading-none">00:45</span>
+            <span id="timer-mode-label" class="text-[9px] font-bold uppercase tracking-wider text-zinc-400 mt-0.5">Rest</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-preset="45" data-label="Rest"
+              class="preset-btn px-2.5 py-2 rounded-xl text-xs font-bold border border-zinc-700 bg-surface-800 text-zinc-200 hover:border-accent-500/60 hover:text-accent-400 transition-colors min-h-[38px]">
+              45s
+            </button>
+            <button type="button" data-preset="60" data-label="Rest"
+              class="preset-btn px-2.5 py-2 rounded-xl text-xs font-bold border border-zinc-700 bg-surface-800 text-zinc-200 hover:border-accent-500/60 hover:text-accent-400 transition-colors min-h-[38px]">
+              60s
+            </button>
+          </div>
+        </div>
+
+        <!-- Timer Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="timer-toggle-btn" type="button"
+            class="tap-target px-4 rounded-xl bg-accent-500 hover:bg-accent-400 text-zinc-950 font-bold text-xs flex items-center gap-1.5 transition-colors">
+            <i data-lucide="play" class="w-4 h-4 fill-current"></i>
+            <span id="timer-toggle-text">Start</span>
+          </button>
+          <button id="timer-reset-btn" type="button" aria-label="Reset timer"
+            class="tap-target rounded-xl bg-surface-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-300 flex items-center justify-center transition-colors">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Confirmation Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-surface-900 border border-zinc-700 p-5 shadow-2xl space-y-4">
+      <div>
+        <h3 id="modal-title" class="text-base font-bold text-white">Confirm</h3>
+        <p id="modal-body" class="text-sm text-zinc-400 mt-1">Are you sure?</p>
+      </div>
+      <div class="flex gap-2.5 justify-end">
+        <button id="modal-cancel-btn" type="button"
+          class="tap-target px-4 py-2 rounded-xl bg-surface-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold">
+          Cancel
+        </button>
+        <button id="modal-confirm-btn" type="button"
+          class="tap-target px-4 py-2 rounded-xl bg-accent-500 hover:bg-accent-400 text-zinc-950 text-sm font-bold">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-50 opacity-0 translate-y-[-8px] transition-all duration-200">
+    <div class="px-4 py-2.5 rounded-xl bg-surface-800 border border-accent-500/40 text-white text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2 whitespace-nowrap">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-accent-400"></i>
+      <span id="toast-text">Saved</span>
+    </div>
+  </div>
+
+  <script>
+    const WEIGHTS = [10, 15, 20];
+
+    const WARMUP_TEMPLATE = [
+      { id: 'w-arm-circles', name: 'Arm circles', detail: 'Forward & backward' },
+      { id: 'w-hip-hinges', name: 'Hip hinges', detail: 'Push hips back, flat spine' },
+      { id: 'w-bw-squats', name: 'Bodyweight squats', detail: 'Full controlled range' },
+    ];
+
+    const PLAN_TEMPLATE = [
+      {
+        id: 'circuit-1',
+        badge: 'Circuit 1',
+        title: 'Legs & Core',
+        meta: '3 rounds · 45–60s rest',
+        exercises: [
+          {
+            id: 'goblet-squat',
+            name: 'Goblet Squat',
+            prescription: '3 × 10–12 reps',
+            defaultWeight: 20,
+            defaultValue: '10-12',
+            unit: 'reps',
+            sets: 3,
+            note: '3-sec slow lower, pause, drive up',
+            hasCarryTimer: false,
+          },
+          {
+            id: 'kb-swing',
+            name: 'Two-Handed Kettlebell Swing',
+            prescription: '3 × 15–20 reps',
+            defaultWeight: 20,
+            defaultValue: '15-20',
+            unit: 'reps',
+            sets: 3,
+            note: 'Drive through hips, not lower back',
+            hasCarryTimer: false,
+          },
+        ],
+      },
+      {
+        id: 'circuit-2',
+        badge: 'Circuit 2',
+        title: 'Upper Body & Stability',
+        meta: '3 rounds · 45–60s rest',
+        exercises: [
+          {
+            id: 'sa-row',
+            name: 'Single-Arm Bent-Over Row',
+            prescription: '3 × 10–12 per side',
+            defaultWeight: 20,
+            defaultValue: '10-12/side',
+            unit: 'reps',
+            sets: 3,
+            note: 'Brace free hand, squeeze shoulder blade',
+            hasCarryTimer: false,
+          },
+          {
+            id: 'sa-press',
+            name: 'Single-Arm Overhead Press',
+            prescription: '3 × 8–10 per side',
+            defaultWeight: 15,
+            defaultValue: '8-10/side',
+            unit: 'reps',
+            sets: 3,
+            note: 'Use 10 lb if shoulders feel tight; keep core tight',
+            hasCarryTimer: false,
+          },
+        ],
+      },
+      {
+        id: 'circuit-3',
+        badge: 'Circuit 3',
+        title: 'Posture, Balance & Conditioning',
+        meta: '45–60s rest',
+        exercises: [
+          {
+            id: 'rev-lunge',
+            name: 'Reverse Lunge with Single-Arm Hold',
+            prescription: '3 × 8 per leg',
+            defaultWeight: 15,
+            defaultValue: '8/leg',
+            unit: 'reps',
+            sets: 3,
+            note: 'Stay tall, control knee descent',
+            hasCarryTimer: false,
+          },
+          {
+            id: 'suitcase-carry',
+            name: 'Suitcase Carry',
+            prescription: '3 × 30s per side',
+            defaultWeight: 20,
+            defaultValue: '30s/side',
+            unit: 'time',
+            sets: 3,
+            note: 'Keep shoulders level, resist leaning',
+            hasCarryTimer: true,
+          },
+          {
+            id: 'halo',
+            name: 'Halo',
+            prescription: '2 × 6 each direction',
+            defaultWeight: 10,
+            defaultValue: '6/dir',
+            unit: 'reps',
+            sets: 2,
+            note: 'Slow controlled circle around head',
+            hasCarryTimer: false,
+          },
+        ],
+      },
+    ];
+
+    function buildEmptySession() {
+      const warmup = {};
+      WARMUP_TEMPLATE.forEach(w => { warmup[w.id] = false; });
+
+      const sets = {};
+      PLAN_TEMPLATE.forEach(c => {
+        c.exercises.forEach(ex => {
+          sets[ex.id] = Array.from({ length: ex.sets }, () => ({
+            done: false,
+            value: ex.defaultValue,
+            weight: ex.defaultWeight,
+          }));
+        });
+      });
+
+      return { warmup, sets };
+    }
+
+    const DEFAULT_STATE = {
+      schemaVersion: 1,
+      activeTab: 'workout',
+      currentSession: buildEmptySession(),
+      history: [],
+    };
+
+    let state = structuredClone(DEFAULT_STATE);
+
+    // Runtime timers (not persisted)
+    let stopwatchSeconds = 0;
+    let stopwatchRunning = false;
+    let stopwatchInterval = null;
+
+    let timerDuration = 45;
+    let timerRemaining = 45;
+    let timerMode = 'Rest';
+    let timerRunning = false;
+    let timerInterval = null;
+
+    let expandedHistoryId = null;
+    let pendingModalAction = null;
+
+    function clone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function migrate(raw) {
+      if (!raw || typeof raw !== 'object') return clone(DEFAULT_STATE);
+      const next = clone(DEFAULT_STATE);
+      if (raw.activeTab === 'history' || raw.activeTab === 'workout') {
+        next.activeTab = raw.activeTab;
+      }
+      if (Array.isArray(raw.history)) {
+        next.history = raw.history.filter(Boolean);
+      }
+      if (raw.currentSession && typeof raw.currentSession === 'object') {
+        if (raw.currentSession.warmup && typeof raw.currentSession.warmup === 'object') {
+          WARMUP_TEMPLATE.forEach(w => {
+            if (typeof raw.currentSession.warmup[w.id] === 'boolean') {
+              next.currentSession.warmup[w.id] = raw.currentSession.warmup[w.id];
+            }
+          });
+        }
+        if (raw.currentSession.sets && typeof raw.currentSession.sets === 'object') {
+          PLAN_TEMPLATE.forEach(c => {
+            c.exercises.forEach(ex => {
+              const savedArr = raw.currentSession.sets[ex.id];
+              if (Array.isArray(savedArr)) {
+                next.currentSession.sets[ex.id] = ex.sets > 0
+                  ? Array.from({ length: ex.sets }, (_, idx) => {
+                      const item = savedArr[idx];
+                      return {
+                        done: Boolean(item?.done),
+                        value: typeof item?.value === 'string' && item.value.trim() !== '' ? item.value : ex.defaultValue,
+                        weight: WEIGHTS.includes(Number(item?.weight)) ? Number(item.weight) : ex.defaultWeight,
+                      };
+                    })
+                  : [];
+              }
+            });
+          });
+        }
+      }
+      return next;
+    }
+
+    function persistState() {
+      try {
+        window.pageVault?.save('app.state', state).catch(() => {});
+      } catch (_) {}
+    }
+
+    function formatMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.18, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (_) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      const txt = document.getElementById('toast-text');
+      txt.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-[-8px]');
+      el.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-[-8px]');
+        el.classList.remove('opacity-100', 'translate-y-0');
+      }, 2400);
+    }
+
+    function openModal(title, body, confirmLabel, onConfirm) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').textContent = body;
+      document.getElementById('modal-confirm-btn').textContent = confirmLabel;
+      pendingModalAction = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      pendingModalAction = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    // Stopwatch
+    function updateStopwatchUI() {
+      document.getElementById('stopwatch-display').textContent = formatMMSS(stopwatchSeconds);
+      const btn = document.getElementById('stopwatch-toggle-btn');
+      btn.innerHTML = stopwatchRunning
+        ? '<i data-lucide="pause" class="w-4 h-4 fill-current"></i>'
+        : '<i data-lucide="play" class="w-4 h-4 fill-current"></i>';
+      lucide.createIcons();
+    }
+
+    function toggleStopwatch() {
+      if (stopwatchRunning) {
+        clearInterval(stopwatchInterval);
+        stopwatchInterval = null;
+        stopwatchRunning = false;
+      } else {
+        stopwatchRunning = true;
+        stopwatchInterval = setInterval(() => {
+          stopwatchSeconds += 1;
+          document.getElementById('stopwatch-display').textContent = formatMMSS(stopwatchSeconds);
+        }, 1000);
+      }
+      updateStopwatchUI();
+    }
+
+    function startStopwatchIfIdle() {
+      if (!stopwatchRunning && stopwatchSeconds === 0) {
+        toggleStopwatch();
+      }
+    }
+
+    function resetStopwatch() {
+      clearInterval(stopwatchInterval);
+      stopwatchInterval = null;
+      stopwatchRunning = false;
+      stopwatchSeconds = 0;
+      updateStopwatchUI();
+    }
+
+    // Rest / Carry Timer
+    function updateTimerUI() {
+      document.getElementById('timer-display').textContent = formatMMSS(timerRemaining);
+      document.getElementById('timer-mode-label').textContent = timerMode;
+      const pct = timerDuration > 0 ? Math.max(0, (timerRemaining / timerDuration) * 100) : 0;
+      document.getElementById('timer-progress-bar').style.width = `${pct}%`;
+
+      const badge = document.getElementById('timer-badge');
+      const toggleBtn = document.getElementById('timer-toggle-btn');
+      const toggleText = document.getElementById('timer-toggle-text');
+
+      if (timerRunning) {
+        badge.classList.add('timer-active', 'border-accent-400');
+        toggleText.textContent = 'Pause';
+        toggleBtn.querySelector('i')?.setAttribute('data-lucide', 'pause');
+      } else {
+        badge.classList.remove('timer-active', 'border-accent-400');
+        toggleText.textContent = timerRemaining === 0 ? 'Restart' : 'Start';
+        toggleBtn.querySelector('i')?.setAttribute('data-lucide', 'play');
+      }
+      lucide.createIcons();
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timerRunning = false;
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (timerRemaining <= 0) {
+        timerRemaining = timerDuration;
+      }
+      timerRunning = true;
+      timerInterval = setInterval(() => {
+        timerRemaining -= 1;
+        if (timerRemaining <= 0) {
+          timerRemaining = 0;
+          stopTimer();
+          playBeep();
+          showToast(`${timerMode} timer complete!`);
+        }
+        updateTimerUI();
+      }, 1000);
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (timerRunning) {
+        stopTimer();
+        updateTimerUI();
+      } else {
+        startTimer();
+      }
+    }
+
+    function setTimerPreset(seconds, label = 'Rest', autoStart = false) {
+      stopTimer();
+      timerDuration = seconds;
+      timerRemaining = seconds;
+      timerMode = label;
+      if (autoStart) {
+        startTimer();
+      } else {
+        updateTimerUI();
+      }
+    }
+
+    function countProgress() {
+      const warmupDone = WARMUP_TEMPLATE.filter(w => state.currentSession.warmup[w.id]).length;
+      const warmupTotal = WARMUP_TEMPLATE.length;
+      let setsDone = 0;
+      let setsTotal = 0;
+      PLAN_TEMPLATE.forEach(c => {
+        c.exercises.forEach(ex => {
+          const arr = state.currentSession.sets[ex.id] || [];
+          setsTotal += arr.length;
+          setsDone += arr.filter(s => s.done).length;
+        });
+      });
+      return {
+        warmupDone,
+        warmupTotal,
+        setsDone,
+        setsTotal,
+        totalDone: warmupDone + setsDone,
+        totalAll: warmupTotal + setsTotal,
+      };
+    }
+
+    function updateProgressBar() {
+      const p = countProgress();
+      const pct = p.totalAll > 0 ? Math.round((p.totalDone / p.totalAll) * 100) : 0;
+      document.getElementById('progress-label').textContent = `${p.totalDone} / ${p.totalAll} done (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('warmup-status').textContent = `${p.warmupDone} / ${p.warmupTotal}`;
+    }
+
+    function renderWarmup() {
+      const list = document.getElementById('warmup-list');
+      list.innerHTML = WARMUP_TEMPLATE.map(item => {
+        const checked = Boolean(state.currentSession.warmup[item.id]);
+        return `
+          <button type="button" data-warmup-id="${item.id}"
+            class="w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${checked ? 'bg-accent-500/10' : 'hover:bg-surface-850'}">
+            <span class="w-7 h-7 rounded-lg border-2 flex items-center justify-center shrink-0 transition-all ${
+              checked
+                ? 'bg-accent-500 border-accent-500 text-zinc-950'
+                : 'border-zinc-600 bg-surface-950 text-transparent'
+            }">
+              <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+            </span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-sm font-semibold ${checked ? 'text-zinc-300 line-through decoration-accent-500/60' : 'text-white'}">${item.name}</span>
+              <span class="block text-xs text-zinc-400">${item.detail}</span>
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-warmup-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-warmup-id');
+          state.currentSession.warmup[id] = !state.currentSession.warmup[id];
+          startStopwatchIfIdle();
+          persistState();
+          renderWarmup();
+          updateProgressBar();
+          lucide.createIcons();
+        });
+      });
+    }
+
+    function renderCircuits() {
+      const container = document.getElementById('circuits-container');
+      container.innerHTML = PLAN_TEMPLATE.map(circuit => {
+        const exercisesHTML = circuit.exercises.map(ex => {
+          const setArr = state.currentSession.sets[ex.id] || [];
+          const doneCount = setArr.filter(s => s.done).length;
+
+          const rowsHTML = setArr.map((setObj, idx) => {
+            const weightButtons = WEIGHTS.map(w => {
+              const active = Number(setObj.weight) === w;
+              return `
+                <button type="button" data-ex-id="${ex.id}" data-set-idx="${idx}" data-weight="${w}"
+                  class="px-2 py-1.5 rounded-lg text-[11px] font-bold transition-all min-w-[34px] min-h-[34px] ${
+                    active
+                      ? 'bg-accent-500 text-zinc-950 shadow-sm'
+                      : 'bg-surface-850 text-zinc-400 hover:text-zinc-200 border border-zinc-700/80'
+                  }">
+                  ${w}
+                </button>
+              `;
+            }).join('');
+
+            return `
+              <div class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-2.5 rounded-xl border transition-all ${
+                setObj.done
+                  ? 'bg-accent-500/10 border-accent-500/30'
+                  : 'bg-surface-950/60 border-zinc-800/80'
+              }">
+                <!-- Check button -->
+                <button type="button" data-check-ex="${ex.id}" data-check-idx="${idx}" aria-label="Toggle set ${idx + 1} for ${ex.name}"
+                  class="w-10 h-10 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all active:scale-95 ${
+                    setObj.done
+                      ? 'bg-accent-500 border-accent-500 text-zinc-950'
+                      : 'border-zinc-600 bg-surface-900 hover:border-zinc-400 text-transparent'
+                  }">
+                  <i data-lucide="check" class="w-5 h-5 stroke-[3]"></i>
+                </button>
+
+                <!-- Set number -->
+                <div class="w-10 shrink-0">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Set</span>
+                  <div class="text-sm font-extrabold text-zinc-200 tabular-nums leading-tight">${idx + 1}</div>
+                </div>
+
+                <!-- Editable Rep / Time input -->
+                <div class="flex-1 min-w-[78px] max-w-[118px]">
+                  <label class="block text-[10px] font-medium text-zinc-500 mb-0.5">${ex.unit === 'time' ? 'Time' : 'Reps'}</label>
+                  <input type="text" data-input-ex="${ex.id}" data-input-idx="${idx}" value="${escapeAttr(setObj.value)}"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-surface-900 border border-zinc-700 text-xs sm:text-sm font-semibold text-white tabular-nums" />
+                </div>
+
+                <!-- Quick Bell Weight Selector -->
+                <div class="shrink-0">
+                  <span class="block text-[10px] font-medium text-zinc-500 mb-0.5 text-center">lb</span>
+                  <div class="flex items-center gap-1">
+                    ${weightButtons}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          const carryBtnHTML = ex.hasCarryTimer ? `
+            <button type="button" data-carry-timer="30"
+              class="shrink-0 px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/35 text-sky-300 text-xs font-bold flex items-center gap-1.5 transition-colors min-h-[36px]">
+              <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+              30s Carry
+            </button>
+          ` : '';
+
+          return `
+            <div class="p-4 space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="text-sm sm:text-base font-bold text-white leading-snug">${ex.name}</h3>
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-xs">
+                    <span class="text-accent-400 font-semibold">${ex.prescription}</span>
+                    <span class="text-zinc-600">&bull;</span>
+                    <span class="text-zinc-300 font-medium">${ex.defaultWeight} lb bell</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${carryBtnHTML}
+                  <span class="text-xs font-bold tabular-nums px-2 py-1 rounded-lg ${
+                    doneCount === setArr.length
+                      ? 'bg-accent-500/20 text-accent-400'
+                      : 'bg-surface-850 text-zinc-400'
+                  }">${doneCount}/${setArr.length}</span>
+                </div>
+              </div>
+              <p class="text-xs text-zinc-400 leading-relaxed flex items-start gap-1.5">
+                <i data-lucide="info" class="w-3.5 h-3.5 text-zinc-500 shrink-0 mt-0.5"></i>
+                <span>${ex.note}</span>
+              </p>
+              <div class="space-y-2">${rowsHTML}</div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="rounded-2xl bg-surface-900 border border-zinc-800/80 overflow-hidden">
+            <div class="px-4 py-3 border-b border-zinc-800/70 bg-surface-850/60 flex items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-accent-500/15 text-accent-400 border border-accent-500/25">${circuit.badge}</span>
+                  <h2 class="text-sm font-bold text-white">${circuit.title}</h2>
+                </div>
+                <p class="text-xs text-zinc-400 mt-0.5">${circuit.meta}</p>
+              </div>
+            </div>
+            <div class="divide-y divide-zinc-800/70">${exercisesHTML}</div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach listeners
+      container.querySelectorAll('[data-check-ex]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const exId = btn.getAttribute('data-check-ex');
+          const idx = Number(btn.getAttribute('data-check-idx'));
+          const setObj = state.currentSession.sets[exId][idx];
+          setObj.done = !setObj.done;
+          startStopwatchIfIdle();
+          persistState();
+          renderCircuits();
+          updateProgressBar();
+          lucide.createIcons();
+        });
+      });
+
+      container.querySelectorAll('[data-weight]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const exId = btn.getAttribute('data-ex-id');
+          const idx = Number(btn.getAttribute('data-set-idx'));
+          const weight = Number(btn.getAttribute('data-weight'));
+          state.currentSession.sets[exId][idx].weight = weight;
+          persistState();
+          renderCircuits();
+          lucide.createIcons();
+        });
+      });
+
+      container.querySelectorAll('[data-input-ex]').forEach(input => {
+        input.addEventListener('input', () => {
+          const exId = input.getAttribute('data-input-ex');
+          const idx = Number(input.getAttribute('data-input-idx'));
+          state.currentSession.sets[exId][idx].value = input.value;
+          persistState();
+        });
+      });
+
+      container.querySelectorAll('[data-carry-timer]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const secs = Number(btn.getAttribute('data-carry-timer')) || 30;
+          setTimerPreset(secs, 'Carry', true);
+          showToast('30s Suitcase Carry timer started');
+        });
+      });
+    }
+
+    function escapeAttr(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function finishWorkout() {
+      const p = countProgress();
+      if (p.setsDone === 0 && p.warmupDone === 0) {
+        showToast('Check off at least one set first');
+        return;
+      }
+
+      const exercises = [];
+      PLAN_TEMPLATE.forEach(c => {
+        c.exercises.forEach(ex => {
+          const completedSets = (state.currentSession.sets[ex.id] || [])
+            .filter(s => s.done)
+            .map((s, i) => ({ set: i + 1, value: s.value, weight: s.weight }));
+          if (completedSets.length > 0) {
+            exercises.push({
+              id: ex.id,
+              name: ex.name,
+              circuit: c.badge,
+              sets: completedSets,
+            });
+          }
+        });
+      });
+
+      const entry = {
+        id: `w-${Date.now()}`,
+        date: new Date().toISOString(),
+        durationSeconds: stopwatchSeconds,
+        totalSets: p.setsDone,
+        warmupDone: p.warmupDone,
+        exercises,
+      };
+
+      state.history.unshift(entry);
+      state.currentSession = buildEmptySession();
+      state.activeTab = 'history';
+      expandedHistoryId = entry.id;
+      resetStopwatch();
+      stopTimer();
+      timerRemaining = timerDuration;
+      timerMode = 'Rest';
+      updateTimerUI();
+      persistState();
+      renderAll();
+      showToast('Workout saved to History!');
+    }
+
+    function getWeeklyCount() {
+      const now = Date.now();
+      const sevenDays = 7 * 24 * 60 * 60 * 1000;
+      return state.history.filter(h => {
+        const t = new Date(h.date).getTime();
+        return Number.isFinite(t) && (now - t) <= sevenDays;
+      }).length;
+    }
+
+    function renderHistory() {
+      const weekly = getWeeklyCount();
+      const total = state.history.length;
+      const totalSets = state.history.reduce((acc, h) => acc + (Number(h.totalSets) || 0), 0);
+
+      document.getElementById('stat-weekly').textContent = String(weekly);
+      document.getElementById('stat-total').textContent = String(total);
+      document.getElementById('stat-sets').textContent = String(totalSets);
+
+      const badge = document.getElementById('history-badge');
+      if (total > 0) {
+        badge.textContent = String(total);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.getElementById('export-csv-btn').disabled = total === 0;
+
+      const list = document.getElementById('history-list');
+      if (total === 0) {
+        list.innerHTML = `
+          <div class="rounded-2xl bg-surface-900 border border-dashed border-zinc-800 p-8 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-surface-850 border border-zinc-800 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="calendar-check" class="w-6 h-6 text-zinc-500"></i>
+            </div>
+            <p class="text-sm font-semibold text-zinc-300">No workouts logged yet</p>
+            <p class="text-xs text-zinc-500 mt-1">Complete your sets on the Workout tab and tap Finish Workout to start tracking your history.</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = state.history.map(item => {
+        const dt = new Date(item.date);
+        const dateStr = isNaN(dt.getTime())
+          ? item.date
+          : dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+        const timeStr = isNaN(dt.getTime())
+          ? ''
+          : dt.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+        const isExpanded = expandedHistoryId === item.id;
+
+        const detailsHTML = (item.exercises || []).map(ex => {
+          const summary = (ex.sets || []).map(s => `${s.weight} lb × ${s.value}`).join(', ');
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 py-2 border-t border-zinc-800/60 text-xs">
+              <span class="font-semibold text-zinc-200">${escapeHtml(ex.name)}</span>
+              <span class="text-zinc-400 tabular-nums">${escapeHtml(summary)}</span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="rounded-2xl bg-surface-900 border border-zinc-800/80 overflow-hidden">
+            <div class="p-4 flex items-center justify-between gap-3">
+              <button type="button" data-toggle-history="${item.id}" class="flex-1 text-left min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-bold text-white">${escapeHtml(dateStr)}</span>
+                  <span class="text-[11px] text-zinc-500">${escapeHtml(timeStr)}</span>
+                </div>
+                <div class="flex items-center gap-3 mt-1 text-xs text-zinc-400 tabular-nums">
+                  <span class="flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-zinc-500"></i>${formatMMSS(item.durationSeconds || 0)}</span>
+                  <span class="flex items-center gap-1"><i data-lucide="check-square" class="w-3.5 h-3.5 text-accent-400"></i>${item.totalSets || 0} sets</span>
+                </div>
+              </button>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-delete-history="${item.id}" aria-label="Delete workout"
+                  class="w-9 h-9 rounded-xl bg-surface-850 hover:bg-red-500/20 text-zinc-500 hover:text-red-400 flex items-center justify-center transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-toggle-history="${item.id}" aria-label="Toggle details"
+                  class="w-9 h-9 rounded-xl bg-surface-850 hover:bg-zinc-700 text-zinc-400 flex items-center justify-center transition-colors">
+                  <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            ${isExpanded && detailsHTML ? `<div class="px-4 pb-3 bg-surface-950/40">${detailsHTML}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-toggle-history]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-toggle-history');
+          expandedHistoryId = expandedHistoryId === id ? null : id;
+          renderHistory();
+          lucide.createIcons();
+        });
+      });
+
+      list.querySelectorAll('[data-delete-history]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-delete-history');
+          openModal(
+            'Delete Workout',
+            'Remove this logged session from your history?',
+            'Delete',
+            () => {
+              state.history = state.history.filter(h => h.id !== id);
+              if (expandedHistoryId === id) expandedHistoryId = null;
+              persistState();
+              renderHistory();
+              lucide.createIcons();
+              showToast('Workout removed');
+            }
+          );
+        });
+      });
+    }
+
+    function exportHistoryCSV() {
+      if (state.history.length === 0) return;
+      const rows = [['Date', 'Duration (MM:SS)', 'Total Sets', 'Circuit', 'Exercise', 'Set #', 'Weight (lb)', 'Reps/Time']];
+      state.history.forEach(item => {
+        const dt = new Date(item.date);
+        const dateStr = isNaN(dt.getTime()) ? item.date : dt.toISOString().slice(0, 10);
+        const durStr = formatMMSS(item.durationSeconds || 0);
+        if (!item.exercises || item.exercises.length === 0) {
+          rows.push([dateStr, durStr, item.totalSets || 0, '', '', '', '', '']);
+        } else {
+          item.exercises.forEach(ex => {
+            (ex.sets || []).forEach(s => {
+              rows.push([dateStr, durStr, item.totalSets || 0, ex.circuit || '', ex.name || '', s.set || '', s.weight || '', s.value || '']);
+            });
+          });
+        }
+      });
+
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `centr-kettlebell-history-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('CSV exported');
+    }
+
+    function renderTabs() {
+      const isWorkout = state.activeTab === 'workout';
+      document.getElementById('view-workout').classList.toggle('hidden', !isWorkout);
+      document.getElementById('view-history').classList.toggle('hidden', isWorkout);
+      document.getElementById('header-progress-wrap').classList.toggle('invisible', !isWorkout);
+
+      const tabW = document.getElementById('tab-workout');
+      const tabH = document.getElementById('tab-history');
+      if (isWorkout) {
+        tabW.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm';
+        tabH.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200 flex items-center justify-center gap-1.5';
+      } else {
+        tabH.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition-all bg-zinc-800 text-white shadow-sm flex items-center justify-center gap-1.5';
+        tabW.className = 'py-1.5 px-3 rounded-lg text-xs font-semibold transition-all text-zinc-400 hover:text-zinc-200';
+      }
+    }
+
+    function renderAll() {
+      renderTabs();
+      renderWarmup();
+      renderCircuits();
+      updateProgressBar();
+      renderHistory();
+      updateStopwatchUI();
+      updateTimerUI();
+      lucide.createIcons();
+    }
+
+    function bindStaticEvents() {
+      document.getElementById('tab-workout').addEventListener('click', () => {
+        state.activeTab = 'workout';
+        persistState();
+        renderTabs();
+      });
+
+      document.getElementById('tab-history').addEventListener('click', () => {
+        state.activeTab = 'history';
+        persistState();
+        renderTabs();
+        renderHistory();
+        lucide.createIcons();
+      });
+
+      document.getElementById('stopwatch-toggle-btn').addEventListener('click', toggleStopwatch);
+      document.getElementById('stopwatch-reset-btn').addEventListener('click', resetStopwatch);
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const secs = Number(btn.getAttribute('data-preset')) || 45;
+          const label = btn.getAttribute('data-label') || 'Rest';
+          setTimerPreset(secs, label, false);
+        });
+      });
+
+      document.getElementById('timer-toggle-btn').addEventListener('click', toggleTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', () => {
+        stopTimer();
+        timerRemaining = timerDuration;
+        updateTimerUI();
+      });
+
+      document.getElementById('finish-workout-btn').addEventListener('click', finishWorkout);
+
+      document.getElementById('reset-session-btn').addEventListener('click', () => {
+        openModal(
+          'Reset Current Session',
+          'Uncheck all warm-up items and sets for this workout? Your saved History will stay intact.',
+          'Reset',
+          () => {
+            state.currentSession = buildEmptySession();
+            resetStopwatch();
+            persistState();
+            renderAll();
+            showToast('Session reset');
+          }
+        );
+      });
+
+      document.getElementById('export-csv-btn').addEventListener('click', exportHistoryCSV);
+
+      document.getElementById('modal-cancel-btn').addEventListener('click', closeModal);
+      document.getElementById('modal-confirm-btn').addEventListener('click', () => {
+        const fn = pendingModalAction;
+        closeModal();
+        if (typeof fn === 'function') fn();
+      });
+      document.getElementById('confirm-modal').addEventListener('click', e => {
+        if (e.target.id === 'confirm-modal') closeModal();
+      });
+    }
+
+    async function initApp() {
+      bindStaticEvents();
+      try {
+        const loaded = await window.pageVault?.load('app.state');
+        if (loaded !== undefined) {
+          state = migrate(loaded);
+        }
+      } catch (_) {}
+
+      try {
+        window.pageVault?.onRestore?.(async () => {
+          try {
+            const loaded = await window.pageVault?.load('app.state');
+            if (loaded !== undefined) {
+              state = migrate(loaded);
+              renderAll();
+            }
+          } catch (_) {}
+        });
+      } catch (_) {}
+
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
