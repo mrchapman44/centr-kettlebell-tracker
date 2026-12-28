@@ -307,6 +307,7 @@
           {
             id: 'goblet-squat',
             name: 'Goblet Squat',
+            videoUrl: 'https://www.youtube.com/watch?v=QilYZ20kVfM',
             prescription: '3 × 10–12 reps',
             defaultWeight: 20,
             defaultValue: '10-12',
@@ -318,6 +319,7 @@
           {
             id: 'kb-swing',
             name: 'Two-Handed Kettlebell Swing',
+            videoUrl: 'https://www.youtube.com/watch?v=bDCeXbMJVNs',
             prescription: '3 × 15–20 reps',
             defaultWeight: 20,
             defaultValue: '15-20',
@@ -337,6 +339,7 @@
           {
             id: 'sa-row',
             name: 'Single-Arm Bent-Over Row',
+            videoUrl: 'https://www.youtube.com/watch?v=TO6UHf5Tsbs',
             prescription: '3 × 10–12 per side',
             defaultWeight: 20,
             defaultValue: '10-12/side',
@@ -348,6 +351,7 @@
           {
             id: 'sa-press',
             name: 'Single-Arm Overhead Press',
+            videoUrl: 'https://www.youtube.com/watch?v=OHo4GZHem7U',
             prescription: '3 × 8–10 per side',
             defaultWeight: 15,
             defaultValue: '8-10/side',
@@ -367,6 +371,7 @@
           {
             id: 'rev-lunge',
             name: 'Reverse Lunge with Single-Arm Hold',
+            videoUrl: 'https://www.youtube.com/watch?v=uEnyqgbDyI0',
             prescription: '3 × 8 per leg',
             defaultWeight: 15,
             defaultValue: '8/leg',
@@ -378,6 +383,7 @@
           {
             id: 'suitcase-carry',
             name: 'Suitcase Carry',
+            videoUrl: 'https://www.youtube.com/watch?v=CsSQtaE9SAQ',
             prescription: '3 × 30s per side',
             defaultWeight: 20,
             defaultValue: '30s/side',
@@ -389,6 +395,7 @@
           {
             id: 'halo',
             name: 'Halo',
+            videoUrl: 'https://www.youtube.com/watch?v=YGZWa5be1hk',
             prescription: '2 × 6 each direction',
             defaultWeight: 10,
             defaultValue: '6/dir',
@@ -798,6 +805,13 @@
                   </div>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
+                  ${ex.videoUrl ? `
+                    <a href="${ex.videoUrl}" target="_blank" rel="noopener noreferrer"
+                      class="shrink-0 px-2.5 py-1.5 rounded-xl bg-surface-850 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition-colors min-h-[36px]">
+                      <i data-lucide="play-circle" class="w-3.5 h-3.5 text-red-400"></i>
+                      <span>Form video</span>
+                    </a>
+                  ` : ''}
                   ${carryBtnHTML}
                   <span class="text-xs font-bold tabular-nums px-2 py-1 rounded-lg ${
                     doneCount === setArr.length
